@@ -303,8 +303,8 @@ describe('CLAUDE.md Generation', () => {
     if (existingContent) {
       const markerIndex = existingContent.indexOf(CLAUDE_MD_MARKER);
       if (markerIndex !== -1) {
-        const userContent = existingContent.substring(markerIndex + CLAUDE_MD_MARKER.length);
-        sections.push(userContent);
+        const userContent = existingContent.substring(markerIndex + CLAUDE_MD_MARKER.length).trimStart();
+        sections.push('', userContent);
       } else {
         // If no marker found, preserve ALL existing content below the auto-generated section
         sections.push('', existingContent);
@@ -457,6 +457,36 @@ API endpoints and usage.`;
     // New rules should be added
     expect(result).toContain('@rules/typescript.mdc <!-- TypeScript rules -->');
     expect(result).toContain('@rules/react.mdc <!-- React guidelines -->');
+  });
+
+  it('should not add extra newlines when running sync multiple times', () => {
+    const CLAUDE_MD_MARKER = '<!-- DO NOT EDIT ABOVE THIS LINE -->';
+    const rules = [mockParsedRule];
+    
+    // First generation
+    const firstRun = generateClaudeMdContent(rules);
+    
+    // Second generation using the output from first run
+    const secondRun = generateClaudeMdContent(rules, firstRun);
+    
+    // Third generation using the output from second run
+    const thirdRun = generateClaudeMdContent(rules, secondRun);
+    
+    // The key test: content should be identical across all runs (idempotent)
+    expect(secondRun).toBe(firstRun);
+    expect(thirdRun).toBe(firstRun);
+    
+    // Verify the structure is correct
+    const lines = firstRun.split('\n');
+    const markerIndex = lines.indexOf(CLAUDE_MD_MARKER);
+    
+    // Should have content after the marker
+    expect(markerIndex).toBeGreaterThan(-1);
+    expect(lines.length).toBeGreaterThan(markerIndex + 1);
+    
+    // The pattern should be: marker, blank line, then content
+    expect(lines[markerIndex + 1]).toBe('');
+    expect(lines[markerIndex + 2]).toBe('## Project Notes');
   });
 });
 
