@@ -351,7 +351,7 @@ function renderClaudeMd(rules: ParsedRule[], existing?: string): string {
     const idx = existing.indexOf(CLAUDE_MD_MARKER)
     sections.push(
       idx !== -1
-        ? existing.slice(idx + CLAUDE_MD_MARKER.length)
+        ? '\n' + existing.slice(idx + CLAUDE_MD_MARKER.length).trimStart()
         : '\n' + existing.trimStart()
     )
   } else {
